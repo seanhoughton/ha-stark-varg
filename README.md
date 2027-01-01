@@ -53,9 +53,13 @@ app-level read-only mode may still refuse commands.
   3,300 W and 100%. These are input bounds. Check your charger's supported
   settings in VargLink before submitting.
 - **Stop charging** (`stark_varg.stop_charging`) takes only the motorcycle
-  (`device_id`). It does not shut down the bike.
+  (`device_id`). It does not shut down the bike. A stop request can lower
+  the power setting and charge limit while charging continues. Check both
+  settings before the next session.
 
-A queued command ID alone does not indicate acceptance. If confirmation fails,
+A queued command ID alone does not indicate acceptance. VargLink can report
+`done` before power draw stops. For automations, wait for fresh **Charging**
+and **Charging power** readings to confirm the result. If confirmation fails,
 check VargLink before trying again. A timeout does not cancel a queued command.
 The integration never automatically resends a command. Allow the next
 telemetry update for the displayed settings to change.
