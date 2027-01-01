@@ -68,6 +68,42 @@ the last known values after the bike disconnects. For example, for a low-charge
 alert, require **Motorcycle connected** to be on and **Updated** to be within
 the last few minutes.
 
+## Migrate a VargLink REST dashboard
+
+Before removing the REST sensors, save a copy of the dashboard configuration
+and note the entity IDs it uses. The table below compares one VargLink REST
+configuration with the integration's default names for a single bike. Your
+IDs may differ if you renamed entities or have more than one bike.
+
+| REST entity ID | Integration entity ID |
+| --- | --- |
+| `sensor.stark_varg_charging_zakonchitsia` | `sensor.stark_varg_charging_completion` |
+| No equivalent in this REST configuration | `binary_sensor.stark_varg_phone_online` |
+
+The following IDs match in both configurations when the names are available:
+
+| Prefix | Entity suffixes |
+| --- | --- |
+| `sensor.stark_varg_` | `charge`, `charging_power`, `charge_limit`, `until_charging_ends`, `power_setting` |
+| `sensor.stark_varg_` | `cell_imbalance`, `battery_voltage`, `battery_temp_min`, `battery_temp_max` |
+| `sensor.stark_varg_` | `mileage`, `engine_hours`, `stark_engine_hours`, `updated` |
+| `binary_sensor.stark_varg_` | `charging`, `charger_plugged_in`, `motorcycle_connected` |
+
+1. Remove only the VargLink REST block from your YAML and restart Home Assistant.
+2. Connect the bike using the steps above. Open the bike under **Settings →
+   Devices & services** and check its entity IDs against the dashboard.
+3. In the dashboard editor, select the new entities for any affected cards.
+   For YAML cards and templates, replace the old IDs directly. Check automations
+   that reference the same sensors.
+4. Verify the readings in **Developer Tools → States** and open the dashboard
+   to check for missing entities.
+
+**Keeping existing dashboard IDs:** If a new ID ends in `_2`, the old REST
+entity may still own the original ID. Under **Settings → Devices & services →
+Entities**, confirm the old entity belongs to REST and is no longer provided
+before removing it. You can then edit the new entity's **Entity ID** to reuse
+the original ID without changing each card.
+
 ## Troubleshooting
 
 | Symptom | What to check |
