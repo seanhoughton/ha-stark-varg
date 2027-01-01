@@ -49,3 +49,30 @@ async def test_timeout_no_resend():
         await send_command(session, "test", {"kind": "stop"})
     session.post.assert_called_once()
     session.get.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_pending_then_motorcycle_failure():
+    """A successful status lookup does not imply the bike applied the request."""
+    session = MagicMock()
+    pending = {"ok": True, "id": "example-command", "status": "pending"}
+    failed = {
+        **pending,
+        "status": "failed",
+        "code": "failed",
+        "error": "The motorcycle did not accept the settings.",
+    }
+    for call, replies in [(session.post, [pending]), (session.get, [pending, failed])]:
+        response = call.return_value.__aenter__.return_value
+        response.status = 200
+        response.json.side_effect = replies
+    with (
+        patch("custom_components.stark_varg.commands.asyncio.sleep"),
+        pytest.raises(HomeAssistantError, match="rejected"),
+    ):
+        await send_command(
+            session, "test", {"kind": "set", "power_w": 1200, "limit_pct": 85}
+        )
+    session.post.assert_called_once()
+    assert session.get.call_count == 2
+    assert session.get.call_args.kwargs["params"] == {"id": pending["id"]}
