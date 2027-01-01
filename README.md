@@ -4,14 +4,13 @@ Monitor your Stark Varg in Home Assistant through [VargLink](https://varglink.co
 Track battery charge, see when charging should finish, and check whether the
 bike is connected. You can use these readings in dashboards and automations.
 
-This unofficial integration is **read-only**. It checks VargLink once a minute
-and cannot start or stop charging or change bike settings.
+This unofficial integration checks VargLink once a minute. Use a read-only key for monitoring or opt into charging actions with a charging control key.
 
 ## Requirements
 
 - Home Assistant 2026.2.3 or later with internet access
 - A Stark Varg connected to VargLink with remote access enabled
-- A read-only Home Assistant key from VargLink for each bike
+- A Home Assistant key from VargLink for each bike
 
 ## Installation
 
@@ -32,7 +31,7 @@ and cannot start or stop charging or change bike settings.
 
 ## Connect a bike
 
-1. In VargLink, open **Home Assistant** and copy the read-only key.
+1. In VargLink, open **Home Assistant** and copy the read-only key or create a **Charging control key**.
 2. In Home Assistant, go to **Settings → Devices & services → Add integration**
    and search for **Stark Varg**.
 3. Paste the key and select **Submit**. You can paste it with or without the
@@ -42,9 +41,32 @@ and cannot start or stop charging or change bike settings.
 Repeat these steps with each additional bike's key. Each bike appears as a
 separate device. No YAML configuration is required.
 
+## Optional charging actions
+
+Use **Reconfigure** to switch keys for an existing bike. In **Developer Tools →
+Actions**, choose the motorcycle and an action. The integration requires a
+control key, fresh telemetry, an online phone and a connected bike. VargLink's
+app-level read-only mode may still refuse commands.
+
+- **Set charging power and limit** (`stark_varg.set_charging`) sends both
+  `power_w` and `limit_pct` as whole numbers. The integration caps input at
+  3,300 W and 100%. These are input bounds. Check your charger's supported
+  settings in VargLink before submitting.
+- **Stop charging** (`stark_varg.stop_charging`) takes only the motorcycle
+  (`device_id`). It does not shut down the bike. A stop request can lower
+  the power setting and charge limit while charging continues. Check both
+  settings before the next session.
+
+A queued command ID alone does not indicate acceptance. VargLink can report
+`done` before power draw stops. For automations, wait for fresh **Charging**
+and **Charging power** readings to confirm the result. If confirmation fails,
+check VargLink before trying again. A timeout does not cancel a queued command.
+The integration never automatically resends a command. Allow the next
+telemetry update for the displayed settings to change.
+
 ## Available entities
 
-Each bike has 14 sensors and 5 binary sensors. Home Assistant may convert
+Each bike has 19 sensors and 6 binary sensors. Home Assistant may convert
 measurements to your preferred units.
 
 | Group | Sensors |
@@ -54,10 +76,16 @@ measurements to your preferred units.
 | Charging | Charging power (W), Power setting (W), Charge limit (%) |
 | Charge estimate | Until charging ends (minutes remaining), Charging completion (estimated finish time) |
 | Usage | Mileage (km), Engine hours (h), Stark engine hours (h) |
+| Phone battery | VargLink’s reported phone battery (%) |
+| Charger | VargLink’s reported charger (text) |
+| Dead cells | VargLink’s reported dead cells (count) |
+| Fault | VargLink’s reported fault (text) |
+| Next schedule | VargLink’s reported next schedule (text) |
 | Telemetry | Updated (time of the latest reading from VargLink) |
 
 | Binary sensor | What an active state means |
 | --- | --- |
+| Charging control available | VargLink reports that this key has charging permissions. The app can still refuse requests. |
 | Charger plugged in | The charger is connected to the bike. |
 | Charging | The battery is charging. |
 | Phone online | The phone running VargLink is online. |

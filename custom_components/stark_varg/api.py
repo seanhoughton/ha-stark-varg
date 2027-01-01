@@ -1,4 +1,4 @@
-"""Read-only VargLink client."""
+"""VargLink client."""
 
 import asyncio
 

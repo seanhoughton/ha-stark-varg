@@ -1,5 +1,7 @@
 """Battery, charging and usage sensors."""
 
+import json
+
 from homeassistant.components.sensor import SensorDeviceClass as Device
 from homeassistant.components.sensor import (
     SensorEntity,
@@ -21,7 +23,14 @@ def sensor(key, name, unit=None, kind=None, state=None):
     )
 
 
+TEXT_FIELDS = {"next_schedule", "fault", "charger"}
+
 SENSORS = (
+    sensor("next_schedule", "Next schedule"),
+    sensor("fault", "Fault"),
+    sensor("dead_cells", "Dead cells"),
+    sensor("charger", "Charger"),
+    sensor("phone_battery", "Phone battery", "%", Device.BATTERY, State.MEASUREMENT),
     sensor("soc", "Charge", "%", Device.BATTERY, State.MEASUREMENT),
     sensor("power_w", "Charging power", "W", Device.POWER, State.MEASUREMENT),
     sensor("limit_pct", "Charge limit", "%"),
@@ -55,6 +64,16 @@ class VargSensor(VargEntity, SensorEntity):
     @property
     def native_value(self):
         value = self.value
+        if self.entity_description.key in TEXT_FIELDS:
+            if value is None:
+                return None
+            # Preserve unrecognized structured reports without exceeding HA's state limit.
+            text = (
+                value
+                if isinstance(value, str)
+                else json.dumps(value, ensure_ascii=False, sort_keys=True)
+            )
+            return text if len(text) <= 255 else text[:254] + "…"
         if self.device_class == Device.TIMESTAMP:
             if not isinstance(value, str):
                 return None

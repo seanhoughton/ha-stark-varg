@@ -1,4 +1,4 @@
-"""Set up a bike or replace its read-only key."""
+"""Set up a bike or replace its API key."""
 
 import voluptuous as vol
 from homeassistant.config_entries import ConfigFlow

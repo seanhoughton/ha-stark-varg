@@ -5,13 +5,22 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+import voluptuous as vol
 from homeassistant import bootstrap, loader
 from homeassistant.config_entries import SOURCE_RECONFIGURE, SOURCE_USER
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers import device_registry as dr
 
 from custom_components.stark_varg.api import DOMAIN, CannotConnect, InvalidAuth
 
 DATA = {
+    "control": False,
+    "next_schedule": "2027-01-01T00:00:00Z",
+    "fault": "Example fault",
+    "dead_cells": 0,
+    "charger": "3.3 kW",
+    "phone_battery": 82,
     "ok": True,
     "vin": "TEST123",
     "soc": 0,
@@ -62,9 +71,24 @@ async def test_bike(tmp_path):
                 == "unavailable"
             )
             assert hass.states.get("sensor.stark_varg_updated").state.startswith("2026")
+            assert hass.states.is_state("sensor.stark_varg_phone_battery", "82")
+            assert hass.states.is_state("sensor.stark_varg_charger", "3.3 kW")
+            assert hass.states.is_state("sensor.stark_varg_dead_cells", "0")
+            assert hass.states.is_state("sensor.stark_varg_fault", "Example fault")
+            assert hass.states.is_state(
+                "sensor.stark_varg_next_schedule", "2027-01-01T00:00:00Z"
+            )
+            assert hass.states.is_state(
+                "binary_sensor.stark_varg_charging_control_available", "off"
+            )
             expected = {
                 "sensor.stark_varg_" + suffix
                 for suffix in (
+                    "phone_battery",
+                    "charger",
+                    "dead_cells",
+                    "fault",
+                    "next_schedule",
                     "charge",
                     "charging_power",
                     "charge_limit",
@@ -83,6 +107,7 @@ async def test_bike(tmp_path):
             } | {
                 "binary_sensor.stark_varg_" + suffix
                 for suffix in (
+                    "charging_control_available",
                     "charging",
                     "charger_plugged_in",
                     "motorcycle_connected",
@@ -107,6 +132,58 @@ async def test_bike(tmp_path):
                 poll.return_value = {**DATA, "updated": stamp, "bike_connected": False}
                 await entry.runtime_data.async_refresh()
                 assert hass.states.is_state(fresh, state)
+            device = dr.async_get(hass).async_get_device(
+                identifiers={(DOMAIN, DATA["vin"])}
+            )
+            settings = {"device_id": device.id, "power_w": 1500, "limit_pct": 80}
+
+            async def action(name="set_charging", fields=settings):
+                await hass.services.async_call(DOMAIN, name, fields, blocking=True)
+
+            with (
+                patch("custom_components.stark_varg.actions.send_command") as send,
+                patch("custom_components.stark_varg.actions.async_get_clientsession"),
+            ):
+                live = {
+                    **DATA,
+                    "updated": now.isoformat(),
+                    "phone_online": True,
+                    "control": True,
+                }
+                for change in [
+                    {"control": False},
+                    {"control": "true"},
+                    {"phone_online": False},
+                    {"bike_connected": False},
+                    {"updated": DATA["updated"]},
+                ]:
+                    poll.return_value = {**live, **change}
+                    await entry.runtime_data.async_refresh()
+                    with pytest.raises(ServiceValidationError):
+                        await action()
+                send.assert_not_called()
+                poll.return_value = live
+                await entry.runtime_data.async_refresh()
+                for bad in [
+                    {"power_w": 0},
+                    {"power_w": True},
+                    {"power_w": 3301},
+                    {"limit_pct": 101},
+                    {"limit_pct": 50.5},
+                ]:
+                    with pytest.raises(vol.Invalid):
+                        await action(fields={**settings, **bad})
+                send.assert_not_called()
+                await action()
+                assert send.await_args.args[2] == {
+                    "kind": "set",
+                    "power_w": 1500,
+                    "limit_pct": 80,
+                }
+
+                await action("stop_charging", {"device_id": device.id})
+                assert send.await_args.args[2] == {"kind": "stop"}
+
             # Expiry must propagate without another API request.
             module = "custom_components.stark_varg.binary_sensor"
             with patch(f"{module}.async_track_point_in_utc_time") as schedule:
