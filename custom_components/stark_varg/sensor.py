@@ -26,6 +26,7 @@ def sensor(key, name, unit=None, kind=None, state=None):
 TEXT_FIELDS = {"charger"}
 
 SENSORS = (
+    sensor("dead_cells", "Dead cells"),
     sensor("charger", "Charger"),
     sensor("phone_battery", "Phone battery", "%", Device.BATTERY, State.MEASUREMENT),
     sensor("soc", "Charge", "%", Device.BATTERY, State.MEASUREMENT),
