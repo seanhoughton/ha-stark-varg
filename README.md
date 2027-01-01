@@ -1,61 +1,80 @@
 # Stark Varg (VargLink)
 
-Unofficial, read-only Home Assistant integration for Stark Varg motorcycles.
-Each bike appears as a device with 14 sensors and 4 binary sensors. A single
-cloud request per bike refreshes all readings every minute.
+Monitor your Stark Varg in Home Assistant through [VargLink](https://varglink.com/en/help).
+Track battery charge, see when charging should finish, and check whether the
+bike is connected. You can use these readings in dashboards and automations.
 
-## Install
+This unofficial integration is **read-only**. It checks VargLink once a minute
+and cannot start or stop charging or change bike settings.
 
-Use Home Assistant 2026.2.3 or later. Copy `custom_components/stark_varg`
-to `config/custom_components/stark_varg` and restart Home Assistant.
-Once the repository is published, you can also add
-`https://github.com/seanhoughton/ha-stark-varg` to HACS as a custom
-repository of type **Integration**, download it and restart.
+## Requirements
 
-1. Enable remote access in [VargLink](https://varglink.com/en/help) and copy
-   the read-only key from its Home Assistant menu.
-2. In **Settings → Devices & services → Add integration**, search for **Stark Varg**.
-3. Paste the key. The optional `Bearer ` prefix is accepted. Repeat for each bike.
+- Home Assistant 2026.2.3 or later with internet access
+- A Stark Varg connected to VargLink with remote access enabled
+- A read-only Home Assistant key from VargLink for each bike
 
-Home Assistant stores the key in its config entry and uses the VIN to identify
-the bike. Protect config files and backups. Never paste your Stark password.
-Use **Reconfigure** to replace a key for the same bike. If authentication fails,
-check remote access and generate a current key. A different VIN needs a new entry.
+## Installation
 
-## Telemetry
+### HACS
 
-- Charge, charging power, charge limit, power setting, remaining charge time and completion time
-- Cell imbalance, pack voltage and minimum and maximum battery temperature
-- Mileage, engine hours, Stark engine hours and last update time
-- Charging, charger plugged in, motorcycle connected and phone online
+1. Open **HACS** and select **⋮ → Custom repositories**.
+2. Enter `https://github.com/seanhoughton/ha-stark-varg`, select **Integration**, and choose **Add**.
+3. Search HACS for **Stark Varg (VargLink)** and select **Download**.
+4. Restart Home Assistant.
 
-A failed poll makes the device entities unavailable. Missing or null fields
-only affect their own entities. VargLink may return older readings while the bike
-is offline. Check **Updated** and **Motorcycle connected** before treating a
-reading as live. This integration does not send commands or install a dashboard.
+### Manual installation
 
-## Moving from REST YAML
+1. Download and extract this repository.
+2. Copy the [stark_varg folder](custom_components/stark_varg) into the
+   `custom_components` directory alongside your `configuration.yaml`.
+   The manifest should be at `config/custom_components/stark_varg/manifest.json`.
+3. Restart Home Assistant.
 
-Keep a backup. Install alongside REST first and compare readings. Home Assistant
-may append numeric suffixes when existing entities already use the same IDs.
-After verification, remove only the bike's REST block and restart. Resolve any
-remaining ID conflicts in the entity registry before renaming the new entities.
-Check dashboard and automation references, including device-based triggers.
+## Connect a bike
 
-The previous Varg panel reads `sensor.stark_varg_charging_zakonchitsia`.
-Change its lookup to `charging_completion` or assign the old ID to the new
-**Charging completion** sensor. Verify other IDs against Developer Tools → States.
-The integration does not automatically transfer registry entries or history.
+1. In VargLink, open **Home Assistant** and copy the read-only key.
+2. In Home Assistant, go to **Settings → Devices & services → Add integration**
+   and search for **Stark Varg**.
+3. Paste the key and select **Submit**. You can paste it with or without the
+   `Bearer` prefix. Your Stark account password is never required.
+4. Open the new device and compare **Charge** and **Updated** with VargLink.
 
-## Development
+Repeat these steps with each additional bike's key. Each bike appears as a
+separate device. No YAML configuration is required.
 
-Use Python 3.13 in a virtual environment.
+## Available entities
 
-```sh
-python -m pip install -r requirements-dev.txt
-python -m pytest -q
-ruff check .
-ruff format --check .
-```
+Each bike has 14 sensors and 4 binary sensors. Home Assistant may convert
+measurements to your preferred units.
 
-Tests use synthetic telemetry and require no account or bike.
+| Group | Sensors |
+| --- | --- |
+| Battery | Charge (%), Battery voltage (V), Cell imbalance (mV) |
+| Temperature | Battery temp min (°C), Battery temp max (°C) |
+| Charging | Charging power (W), Power setting (W), Charge limit (%) |
+| Charge estimate | Until charging ends (minutes remaining), Charging completion (estimated finish time) |
+| Usage | Mileage (km), Engine hours (h), Stark engine hours (h) |
+| Telemetry | Updated (time of the latest reading from VargLink) |
+
+| Binary sensor | What an active state means |
+| --- | --- |
+| Charger plugged in | The charger is connected to the bike. |
+| Charging | The battery is charging. |
+| Phone online | The phone running VargLink is online. |
+| Motorcycle connected | VargLink has a connection to the bike. |
+
+**Check freshness before using readings in automations.** VargLink can return
+the last known values after the bike disconnects. For example, for a low-charge
+alert, require **Motorcycle connected** to be on and **Updated** to be within
+the last few minutes.
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| Stark Varg is missing from Add integration | Verify the installation path and restart Home Assistant. |
+| The key is rejected | Check that remote access is enabled and copy the current key from VargLink's **Home Assistant** menu. |
+| The bike is already configured | Open its existing integration entry and choose **Reconfigure** to replace the key. A key for a different bike requires a separate entry. |
+| All entities are unavailable | Check Home Assistant's internet connection and whether you can reach VargLink. The integration retries automatically. |
+| Only some entities are unavailable | Check whether VargLink reports those values. For example, a finish time may be unavailable while the bike is idle. |
+| Readings have stopped changing | Check **Phone online**, **Motorcycle connected**, and **Updated** to see when the bike last reported data. |
