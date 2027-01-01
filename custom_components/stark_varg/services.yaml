@@ -28,3 +28,13 @@ set_charging:
           step: 1
           mode: box
           unit_of_measurement: "%"
+stop_charging:
+  name: Stop charging
+  description: Request a charging stop on the selected motorcycle and wait for confirmation.
+  fields:
+    device_id:
+      name: Motorcycle
+      required: true
+      selector:
+        device:
+          integration: stark_varg

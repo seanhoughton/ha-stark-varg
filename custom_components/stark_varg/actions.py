@@ -61,11 +61,15 @@ def register_actions(hass):
             raise ServiceValidationError(
                 "Check bike and phone connectivity and telemetry freshness."
             )
-        payload = {
-            "kind": "set",
-            "power_w": call.data["power_w"],
-            "limit_pct": call.data["limit_pct"],
-        }
+        payload = (
+            {"kind": "stop"}
+            if call.service == "stop_charging"
+            else {
+                "kind": "set",
+                "power_w": call.data["power_w"],
+                "limit_pct": call.data["limit_pct"],
+            }
+        )
         busy.add(entry.entry_id)
         try:
             await send_command(
@@ -85,4 +89,10 @@ def register_actions(hass):
                 vol.Required("limit_pct"): vol.All(integer, vol.Range(min=1, max=100)),
             }
         ),
+    )
+    hass.services.async_register(
+        DOMAIN,
+        "stop_charging",
+        handle,
+        schema=vol.Schema({vol.Required("device_id"): str}),
     )

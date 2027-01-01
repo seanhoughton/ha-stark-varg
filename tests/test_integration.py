@@ -181,6 +181,9 @@ async def test_bike(tmp_path):
                     "limit_pct": 80,
                 }
 
+                await action("stop_charging", {"device_id": device.id})
+                assert send.await_args.args[2] == {"kind": "stop"}
+
             # Expiry must propagate without another API request.
             module = "custom_components.stark_varg.binary_sensor"
             with patch(f"{module}.async_track_point_in_utc_time") as schedule:

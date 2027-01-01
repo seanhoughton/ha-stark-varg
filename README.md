@@ -52,6 +52,8 @@ app-level read-only mode may still refuse commands.
   `power_w` and `limit_pct` as whole numbers. The integration caps input at
   3,300 W and 100%. These are input bounds. Check your charger's supported
   settings in VargLink before submitting.
+- **Stop charging** (`stark_varg.stop_charging`) takes only the motorcycle
+  (`device_id`). It does not shut down the bike.
 
 A queued command ID alone does not indicate acceptance. If confirmation fails,
 check VargLink before trying again. A timeout does not cancel a queued command.
