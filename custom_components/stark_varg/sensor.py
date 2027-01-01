@@ -23,9 +23,10 @@ def sensor(key, name, unit=None, kind=None, state=None):
     )
 
 
-TEXT_FIELDS = {"fault", "charger"}
+TEXT_FIELDS = {"next_schedule", "fault", "charger"}
 
 SENSORS = (
+    sensor("next_schedule", "Next schedule"),
     sensor("fault", "Fault"),
     sensor("dead_cells", "Dead cells"),
     sensor("charger", "Charger"),

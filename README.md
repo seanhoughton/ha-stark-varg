@@ -44,7 +44,7 @@ separate device. No YAML configuration is required.
 
 ## Available entities
 
-Each bike has 18 sensors and 5 binary sensors. Home Assistant may convert
+Each bike has 19 sensors and 5 binary sensors. Home Assistant may convert
 measurements to your preferred units.
 
 | Group | Sensors |
@@ -58,6 +58,7 @@ measurements to your preferred units.
 | Charger | VargLink’s reported charger (text) |
 | Dead cells | VargLink’s reported dead cells (count) |
 | Fault | VargLink’s reported fault (text) |
+| Next schedule | VargLink’s reported next schedule (text) |
 | Telemetry | Updated (time of the latest reading from VargLink) |
 
 | Binary sensor | What an active state means |

@@ -12,6 +12,7 @@ from homeassistant.core import HomeAssistant
 from custom_components.stark_varg.api import DOMAIN, CannotConnect, InvalidAuth
 
 DATA = {
+    "next_schedule": "2027-01-01T00:00:00Z",
     "fault": "Example fault",
     "dead_cells": 0,
     "charger": "3.3 kW",
@@ -70,6 +71,9 @@ async def test_bike(tmp_path):
             assert hass.states.is_state("sensor.stark_varg_charger", "3.3 kW")
             assert hass.states.is_state("sensor.stark_varg_dead_cells", "0")
             assert hass.states.is_state("sensor.stark_varg_fault", "Example fault")
+            assert hass.states.is_state(
+                "sensor.stark_varg_next_schedule", "2027-01-01T00:00:00Z"
+            )
             expected = {
                 "sensor.stark_varg_" + suffix
                 for suffix in (
@@ -77,6 +81,7 @@ async def test_bike(tmp_path):
                     "charger",
                     "dead_cells",
                     "fault",
+                    "next_schedule",
                     "charge",
                     "charging_power",
                     "charge_limit",
