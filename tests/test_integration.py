@@ -1,5 +1,6 @@
 """Exercise config flows and entity setup with synthetic bike data."""
 
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from unittest.mock import patch
 
@@ -86,11 +87,41 @@ async def test_bike(tmp_path):
                     "charger_plugged_in",
                     "motorcycle_connected",
                     "phone_online",
+                    "telemetry_fresh",
                 )
             }
             assert {
                 eid for eid in hass.states.async_entity_ids() if ".stark_varg_" in eid
             } == expected
+
+            fresh = "binary_sensor.stark_varg_telemetry_fresh"
+            now = datetime.now(UTC)
+            for seconds, state in [
+                (0, "on"),
+                (179, "on"),
+                (181, "off"),
+                (-61, "off"),
+                (-59, "on"),
+            ]:
+                stamp = (now - timedelta(seconds=seconds)).isoformat()
+                poll.return_value = {**DATA, "updated": stamp, "bike_connected": False}
+                await entry.runtime_data.async_refresh()
+                assert hass.states.is_state(fresh, state)
+            # Expiry must propagate without another API request.
+            module = "custom_components.stark_varg.binary_sensor"
+            with patch(f"{module}.async_track_point_in_utc_time") as schedule:
+                poll.return_value = {**DATA, "updated": now.isoformat()}
+                await entry.runtime_data.async_refresh()
+                _, expire, deadline = schedule.call_args.args
+                assert hass.states.is_state(fresh, "on")
+                with patch(f"{module}.dt_util.utcnow", return_value=deadline):
+                    expire(deadline)
+                assert hass.states.is_state(fresh, "off")
+
+            for invalid in [None, "broken", "2026-01-01T00:00:00"]:
+                poll.return_value = {**DATA, "updated": invalid}
+                await entry.runtime_data.async_refresh()
+                assert hass.states.is_state(fresh, "unavailable")
 
             poll.side_effect = CannotConnect
             await entry.runtime_data.async_refresh()

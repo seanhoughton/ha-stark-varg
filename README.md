@@ -44,7 +44,7 @@ separate device. No YAML configuration is required.
 
 ## Available entities
 
-Each bike has 14 sensors and 4 binary sensors. Home Assistant may convert
+Each bike has 14 sensors and 5 binary sensors. Home Assistant may convert
 measurements to your preferred units.
 
 | Group | Sensors |
@@ -62,11 +62,13 @@ measurements to your preferred units.
 | Charging | The battery is charging. |
 | Phone online | The phone running VargLink is online. |
 | Motorcycle connected | VargLink has a connection to the bike. |
+| Telemetry fresh | The latest reading is at most three minutes old and no more than one minute ahead of Home Assistant's clock. |
 
-**Check freshness before using readings in automations.** VargLink can return
-the last known values after the bike disconnects. For example, for a low-charge
-alert, require **Motorcycle connected** to be on and **Updated** to be within
-the last few minutes.
+**Telemetry fresh** (`binary_sensor.stark_varg_telemetry_fresh`) checks the
+**Updated** timestamp independently of the connection. It turns off when the
+reading expires, even between polls. It becomes unavailable if a poll fails
+or the timestamp is missing or invalid. For alerts that require a live bike,
+require both **Telemetry fresh** and **Motorcycle connected** to be on.
 
 ## Migrate a VargLink REST dashboard
 
