@@ -8,7 +8,7 @@ from homeassistant import bootstrap, loader
 from homeassistant.config_entries import SOURCE_RECONFIGURE, SOURCE_USER
 from homeassistant.core import HomeAssistant
 
-from custom_components.stark_varg.api import DOMAIN, InvalidAuth
+from custom_components.stark_varg.api import DOMAIN, CannotConnect, InvalidAuth
 
 DATA = {
     "ok": True,
@@ -61,6 +61,45 @@ async def test_bike(tmp_path):
                 == "unavailable"
             )
             assert hass.states.get("sensor.stark_varg_updated").state.startswith("2026")
+            expected = {
+                "sensor.stark_varg_" + suffix
+                for suffix in (
+                    "charge",
+                    "charging_power",
+                    "charge_limit",
+                    "until_charging_ends",
+                    "power_setting",
+                    "cell_imbalance",
+                    "battery_voltage",
+                    "battery_temp_min",
+                    "battery_temp_max",
+                    "mileage",
+                    "engine_hours",
+                    "stark_engine_hours",
+                    "charging_completion",
+                    "updated",
+                )
+            } | {
+                "binary_sensor.stark_varg_" + suffix
+                for suffix in (
+                    "charging",
+                    "charger_plugged_in",
+                    "motorcycle_connected",
+                    "phone_online",
+                )
+            }
+            assert {
+                eid for eid in hass.states.async_entity_ids() if ".stark_varg_" in eid
+            } == expected
+
+            poll.side_effect = CannotConnect
+            await entry.runtime_data.async_refresh()
+            assert all(hass.states.is_state(eid, "unavailable") for eid in expected)
+            poll.side_effect = None
+            poll.return_value = {**DATA, "soc": 42, "charging": True}
+            await entry.runtime_data.async_refresh()
+            assert hass.states.is_state("sensor.stark_varg_charge", "42")
+            assert hass.states.is_state("binary_sensor.stark_varg_charging", "on")
             assert (await add())["reason"] == "already_configured"
 
             async def replace():
@@ -76,6 +115,22 @@ async def test_bike(tmp_path):
             assert (await replace())["reason"] == "reconfigure_successful"
             await hass.async_block_till_done()
             assert entry.data["api_key"] == "replacement"
+            poll.side_effect = InvalidAuth
+            await entry.runtime_data.async_refresh()
+            await hass.async_block_till_done()
+            (reauth,) = [
+                item
+                for item in flow.async_progress_by_handler(DOMAIN)
+                if item["context"]["source"] == "reauth"
+            ]
+            poll.side_effect = None
+            result = await flow.async_configure(
+                reauth["flow_id"], {"api_key": "renewed"}
+            )
+            assert result["reason"] == "reauth_successful"
+            await hass.async_block_till_done()
+            assert entry.data["api_key"] == "renewed"
+            assert hass.states.is_state("sensor.stark_varg_charge", "42")
             assert await hass.config_entries.async_unload(entry.entry_id)
     finally:
         await hass.async_stop(force=True)
