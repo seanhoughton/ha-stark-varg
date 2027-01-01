@@ -44,4 +44,4 @@ jobs:
       - name: Tag the tested commit without overwriting an existing tag
         env:
           TAG: ${{ needs.check.outputs.tag }}
-        run: git push origin "$GITHUB_SHA:refs/tags/$TAG"
+        run: git push origin "${GITHUB_SHA}:refs/tags/$TAG"
