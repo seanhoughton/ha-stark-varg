@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Connect your Stark Varg",
-        "description": "Copy the read-only key from Home Assistant in the VargLink menu.",
+        "description": "Copy the read-only or charging control key from Home Assistant in the VargLink menu.",
         "data": {"api_key": "VargLink API key"}
       },
       "reauth_confirm": {
@@ -17,7 +17,7 @@
       }
     },
     "error": {
-      "invalid_auth": "Check the read-only Home Assistant key in VargLink.",
+      "invalid_auth": "Check the Home Assistant key in VargLink.",
       "cannot_connect": "Could not read bike data. Check VargLink remote access and try again."
     },
     "abort": {
