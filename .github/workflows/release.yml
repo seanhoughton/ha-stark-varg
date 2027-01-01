@@ -1,4 +1,4 @@
-name: Check and tag integration
+name: Check and release integration
 
 on:
   pull_request:
@@ -33,7 +33,7 @@ jobs:
       - run: ruff check . && ruff format --check .
       - run: python -m pytest -q
 
-  tag:
+  release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: check
     runs-on: ubuntu-latest
@@ -41,7 +41,17 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
-      - name: Tag the tested commit without overwriting an existing tag
+        with:
+          fetch-depth: 0
+      - name: Publish the tested version with commit notes
         env:
+          GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.check.outputs.tag }}
-        run: git push origin "${GITHUB_SHA}:refs/tags/$TAG"
+          BASE: ${{ github.event.before }}
+        run: |
+          python .github/notes.py "$BASE" "$RUNNER_TEMP/notes.md"
+          git push origin "${GITHUB_SHA}:refs/tags/$TAG"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
+          fi
+          test "$(gh release view "$TAG" --json tagName --jq .tagName)" = "$TAG"
