@@ -44,7 +44,7 @@ separate device. No YAML configuration is required.
 
 ## Available entities
 
-Each bike has 19 sensors and 5 binary sensors. Home Assistant may convert
+Each bike has 19 sensors and 6 binary sensors. Home Assistant may convert
 measurements to your preferred units.
 
 | Group | Sensors |
@@ -63,6 +63,7 @@ measurements to your preferred units.
 
 | Binary sensor | What an active state means |
 | --- | --- |
+| Charging control available | VargLink reports that this key has charging permissions. The app can still refuse requests. |
 | Charger plugged in | The charger is connected to the bike. |
 | Charging | The battery is charging. |
 | Phone online | The phone running VargLink is online. |

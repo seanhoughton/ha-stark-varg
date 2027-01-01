@@ -14,6 +14,9 @@ from homeassistant.util import dt as dt_util
 from .entity import VargEntity
 
 SENSORS = (
+    Description(
+        key="control", name="Charging control available", icon="mdi:shield-key"
+    ),
     Description(key="charging", name="Charging", device_class=Device.BATTERY_CHARGING),
     Description(key="plugged", name="Charger plugged in", device_class=Device.PLUG),
     Description(
