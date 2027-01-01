@@ -12,6 +12,7 @@ from homeassistant.core import HomeAssistant
 from custom_components.stark_varg.api import DOMAIN, CannotConnect, InvalidAuth
 
 DATA = {
+    "phone_battery": 82,
     "ok": True,
     "vin": "TEST123",
     "soc": 0,
@@ -62,9 +63,11 @@ async def test_bike(tmp_path):
                 == "unavailable"
             )
             assert hass.states.get("sensor.stark_varg_updated").state.startswith("2026")
+            assert hass.states.is_state("sensor.stark_varg_phone_battery", "82")
             expected = {
                 "sensor.stark_varg_" + suffix
                 for suffix in (
+                    "phone_battery",
                     "charge",
                     "charging_power",
                     "charge_limit",

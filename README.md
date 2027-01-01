@@ -44,7 +44,7 @@ separate device. No YAML configuration is required.
 
 ## Available entities
 
-Each bike has 14 sensors and 5 binary sensors. Home Assistant may convert
+Each bike has 15 sensors and 5 binary sensors. Home Assistant may convert
 measurements to your preferred units.
 
 | Group | Sensors |
@@ -54,6 +54,7 @@ measurements to your preferred units.
 | Charging | Charging power (W), Power setting (W), Charge limit (%) |
 | Charge estimate | Until charging ends (minutes remaining), Charging completion (estimated finish time) |
 | Usage | Mileage (km), Engine hours (h), Stark engine hours (h) |
+| Phone battery | VargLink’s reported phone battery (%) |
 | Telemetry | Updated (time of the latest reading from VargLink) |
 
 | Binary sensor | What an active state means |

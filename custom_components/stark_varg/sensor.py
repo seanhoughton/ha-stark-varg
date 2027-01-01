@@ -22,6 +22,7 @@ def sensor(key, name, unit=None, kind=None, state=None):
 
 
 SENSORS = (
+    sensor("phone_battery", "Phone battery", "%", Device.BATTERY, State.MEASUREMENT),
     sensor("soc", "Charge", "%", Device.BATTERY, State.MEASUREMENT),
     sensor("power_w", "Charging power", "W", Device.POWER, State.MEASUREMENT),
     sensor("limit_pct", "Charge limit", "%"),
