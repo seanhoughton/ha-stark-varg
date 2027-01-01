@@ -24,7 +24,7 @@ jobs:
           python-version: '3.13'
           cache: pip
           cache-dependency-path: requirements-dev.txt
-      - name: Validate release version
+      - name: Prepare release version
         id: version
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -48,10 +48,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.check.outputs.tag }}
           BASE: ${{ github.event.before }}
-        run: |
-          python .github/notes.py "$BASE" "$RUNNER_TEMP/notes.md"
-          git push origin "${GITHUB_SHA}:refs/tags/$TAG"
-          if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
-          fi
-          test "$(gh release view "$TAG" --json tagName --jq .tagName)" = "$TAG"
+        run: bash .github/publish.sh

@@ -1,20 +1,29 @@
-# Releasing a change
+# Releases
 
-Keep each feature with its tests in a separate commit. Before merging a pull
-request into main, update `custom_components/stark_varg/manifest.json` in a
-release commit. Select one [SemVer](https://semver.org/) increment from main:
+Keep independent features in separate commits. GitHub Actions checks pull
+requests and publishes a release after tests pass on a push to main.
 
-- Patch for a compatible fix, such as 0.2.0 → 0.2.1.
-- Minor for a compatible feature, such as 0.2.1 → 0.3.0.
-- Major for a breaking change, such as 0.3.0 → 1.0.0.
+When the integration manifest is unchanged, the highest-impact commit since
+the previous main revision determines the next stable version.
 
-Every main update is a release, including documentation-only merges. Use a
-patch increment for those. Recheck the version after another PR merges.
-Only stable versions are supported.
+| Commit message | Increment from 0.2.0 |
+| --- | --- |
+| `fix: handle timeouts` or other maintenance | 0.2.1 |
+| `feat: add phone battery` | 0.3.0 |
+| `feat!:` or a `BREAKING CHANGE:` footer | 1.0.0 |
 
-GitHub Actions checks the version, lint, formatting and tests on PRs and
-main. A passing main push creates a lightweight tag such as `v0.2.0` on the
-tested commit. The workflow needs permission to create tags. It never pushes
-commits to main or moves existing tags. Re-running the same push is safe.
-For enforcement before merging, require the **check** job and an up-to-date
-branch in your main branch rules.
+Use a merge commit to preserve separate commit subjects in release notes.
+For squash merges, use a conventional squash title. Only commits that reach
+main contribute to the notes. Merge commits and version-only chores are omitted.
+
+The workflow tests the prepared manifest and atomically pushes its version-only
+commit and tag using the repository token. If rules prohibit Actions from
+pushing to main, include a one-step version bump in the PR instead. An explicit
+bump takes priority and the workflow tags the tested merge commit directly.
+Both paths require permission to create tags and GitHub Releases. Rerun a
+failed release job to finish publication without moving an existing tag.
+
+The integration version lives in `custom_components/stark_varg/manifest.json`.
+Version `0.2.0` corresponds to tag and GitHub Release `v0.2.0`. HACS uses
+published releases. The `homeassistant` field in `hacs.json` is the minimum
+supported Home Assistant version and stays independent of the release number.
