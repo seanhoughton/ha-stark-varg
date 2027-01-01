@@ -13,6 +13,8 @@ from custom_components.stark_varg.commands import COMMAND_URL, send_command
     "report,success",
     [
         ({"status": "accepted"}, True),
+        ({"ok": False, "status": "done"}, False),
+        ({"ok": True, "status": "done", "id": "wrong"}, False),
         ({"accepted": True}, True),
         ({"status": "rejected"}, False),
         ({"status": "pending"}, False),
@@ -76,3 +78,24 @@ async def test_pending_then_motorcycle_failure():
     session.post.assert_called_once()
     assert session.get.call_count == 2
     assert session.get.call_args.kwargs["params"] == {"id": pending["id"]}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "payload", [{"kind": "set", "power_w": 1200, "limit_pct": 85}, {"kind": "stop"}]
+)
+async def test_pending_then_done(payload):
+    session = MagicMock()
+    pending = {"ok": True, "id": "example-command", "status": "pending"}
+    for call, replies in [
+        (session.post, [pending]),
+        (session.get, [pending, {**pending, "status": "done"}]),
+    ]:
+        response = call.return_value.__aenter__.return_value
+        response.status = 200
+        response.json.side_effect = replies
+    with patch("custom_components.stark_varg.commands.asyncio.sleep"):
+        await send_command(session, "test", payload)
+    session.post.assert_called_once()
+    assert session.post.call_args.kwargs["json"] == payload
+    assert session.get.call_count == 2

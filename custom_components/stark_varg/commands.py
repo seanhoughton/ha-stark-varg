@@ -58,7 +58,7 @@ async def send_command(session, key, payload):
                     raise HomeAssistantError(
                         "Charging command rejected or expired. Check VargLink."
                     )
-                if status == "accepted" or (
+                if status in ("done", "accepted") or (
                     status is None and report.get("accepted") is True
                 ):
                     return
