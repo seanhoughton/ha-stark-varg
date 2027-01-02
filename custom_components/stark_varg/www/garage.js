@@ -112,7 +112,7 @@
 :host{display:block;height:100%;--accent:var(--primary-color)}
 ha-card{display:flex;flex-direction:column;justify-content:center;height:100%;box-sizing:border-box;padding:18px;overflow:hidden;color:var(--primary-text-color);font-family:var(--varg-font,inherit);container-type:inline-size}
 header,.line{display:flex;align-items:center;justify-content:space-between;gap:10px}
-header{font-weight:650;font-size:16px;margin-bottom:14px}
+header>span{border-inline-start:3px solid var(--accent);padding-inline-start:8px}header{font-weight:650;font-size:16px;margin-bottom:14px}
 em{padding:4px 9px;border-radius:99px;background:color-mix(in srgb,var(--secondary-text-color) 10%,transparent);font-style:normal;font-weight:600;font-size:12px;display:flex;align-items:center;gap:6px;white-space:nowrap}
 em:before{content:"";width:8px;height:8px;background:var(--secondary-text-color);border-radius:100%}
 em.live{background:color-mix(in srgb,var(--success-color,#27ab75) 10%,transparent)}em.live:before{background:var(--success-color,#27ab75)}
