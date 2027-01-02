@@ -396,6 +396,7 @@ i{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--primary-text
   class GarageStrategy {
     static async generate(config, hass) {
       let bikes = discover(hass);
+      if (config.bikes) bikes = bikes.filter((b) => config.bikes[b.id]);
       if (config.device) bikes = bikes.filter((b) => b.id === config.device);
       const views = bikes.map((b, i) => garageView(b, config, i));
       if (!views.length)
@@ -413,6 +414,235 @@ i{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--primary-text
     }
   }
   if (customElements.get("varg-overview-card")) return;
+  function seriesFor(fields, room) {
+    const group = (...items) =>
+      items
+        .filter(([state]) => state?.entity_id)
+        .map(([state, name, color]) => ({
+          entity: state.entity_id,
+          name,
+          color,
+        }));
+    return [
+      [
+        "Charge",
+        group(
+          [fields.soc, "Battery", "#ff5846"],
+          [fields.limit_pct, "Limit", "#aaaeb5"],
+        ),
+      ],
+      [
+        "Temperature",
+        group(
+          [room, "Garage", "#4ccfe9"],
+          [fields.temp_min_c, "Min", "#eeeeee"],
+          [fields.temp_max_c, "Max", "#ffbf50"],
+        ),
+      ],
+      ["Cell Δ", group([fields.cell_delta_mv, "Spread", "#62ddbc"])],
+    ].filter(([, series]) => series.length);
+  }
+  function graphConfig(series, hours, apex) {
+    if (!apex)
+      return {
+        type: "history-graph",
+        hours_to_show: hours,
+        entities: series.map(({ entity, name }) => ({ entity, name })),
+      };
+    return {
+      type: "custom:apexcharts-card",
+      graph_span: hours + "h",
+      series,
+      apex_config: {
+        chart: { height: 172, foreColor: "#aeb4be" },
+        grid: { borderColor: "#282b31" },
+        stroke: {
+          width: 2,
+          dashArray: series.map((s) => (s.name === "Limit" ? 5 : 0)),
+        },
+        legend: { show: false },
+        tooltip: { theme: "dark" },
+      },
+    };
+  }
+  const proStyles = `
+:host{display:block;background:#050607;color:white;container-type:inline-size;--ha-card-background:#050607;--ha-card-border-width:0px;--primary-text-color:#eee;--secondary-text-color:#abb1bc;--card-background-color:#050607;--divider-color:#292c31;color-scheme:dark}
+main{max-width:1540px;margin:auto;padding:3cqw 4cqw;font:700 13px var(--varg-font,"Arial Narrow",sans-serif);text-transform:uppercase;letter-spacing:.08em}
+header,footer,nav,.stats{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{color:#f4c364}h1{font-size:clamp(23px,4cqw,64px);letter-spacing:-.05em;line-height:1;margin:0;color:white}
+.hero,#charts{display:grid;grid-template-columns:40% 56%;gap:4%;align-items:center}
+figure{margin:0;text-align:center}svg,img{width:100%;max-height:34cqw;object-fit:contain}img:not([hidden])+svg{display:none}
+#soc{font-size:min(13cqw,205px);font-weight:900;letter-spacing:-.07em;line-height:1.12}em{color:#797f88;font:inherit;font-size:5cqw}
+.track{position:relative;background:#32343a;margin:12px 0 8px}
+#fill{height:20px;background:linear-gradient(to right,var(--accent) var(--level),transparent var(--level));mask:repeating-linear-gradient(to right,black 0 calc(2.5% - 2px),transparent 0 2.5%)}
+#mark{position:absolute;top:-5px;bottom:-5px;width:2px;background:white}
+small,button,footer,a{color:#aab0ba;font:inherit}#status{color:#f4c364;font-size:18px;margin:24px 0}
+b{display:block;font-size:clamp(16px,2cqw,32px);letter-spacing:-.03em;margin-top:4px;text-transform:none}
+nav{justify-content:flex-end;margin:22px 0 14px}button{cursor:pointer;background:none;padding:8px;border:none;border-bottom:3px solid transparent}
+button[aria-pressed=true]{color:white;border-color:var(--accent)}
+#charts{grid-template-columns:1fr 2fr 1fr;gap:2%;align-items:start}
+section{min-width:0}section>*{display:block;text-transform:none;letter-spacing:normal;font-weight:400;margin-top:10px}
+footer{margin-top:16px;text-transform:none;letter-spacing:normal;font-weight:400}
+@container(max-width:760px){.hero,#charts{grid-template-columns:1fr;gap:20px}#soc{font-size:26cqw}em{font-size:10cqw}main{font-size:11px;padding:6cqw}svg,img{max-height:47cqw}header{margin-bottom:12px}nav{justify-content:center}}
+`;
+  class ProCard extends HTMLElement {
+    setConfig(config) {
+      this.config = config;
+      this.hours = 24;
+      this.key = null;
+      const root = this.shadowRoot || this.attachShadow({ mode: "open" });
+      root.innerHTML = `<style>${proStyles}</style><main>
+      <div class="hero"><div><header><h1></h1><span id="reported"></span></header>
+      <span id="soc"></span><em> %</em>
+      <div class="track"><div id="fill"></div><div id="mark"></div></div>
+      <small id="limit"></small><div id="status"></div><div class="stats"></div></div>
+      <figure><img hidden alt="">${art}<figcaption></figcaption></figure></div>
+      <nav aria-label="Graph range">${[1, 24, 168, 720].map((h, i) => `<button data-hours="${h}">${["1H", "24H", "7D", "30D"][i]}</button>`).join("")}</nav>
+      <div id="charts"></div><footer></footer></main>`;
+      root
+        .querySelector("main")
+        .style.setProperty(
+          "--accent",
+          presets[config.accent] || presets.factory,
+        );
+      const image = root.querySelector("img");
+      if (/^\/local\/[a-zA-Z0-9_./-]+$/.test(config.image)) {
+        image.onload = () => (image.hidden = false);
+        image.src = config.image;
+      }
+      root.querySelector("nav").onclick = (e) => {
+        if (!e.target.dataset.hours) return;
+        this.hours = Number(e.target.dataset.hours);
+        this.hass = this.current;
+      };
+      if (this.current) this.hass = this.current;
+    }
+    set hass(hass) {
+      this.current = hass;
+      if (!this.config || !hass) return;
+      const bike = selectBike(discover(hass), this.config.device);
+      const f = bike?.fields || {};
+      const room = hass.states[this.config.garage_temperature];
+      const sensor =
+        room?.attributes.device_class === "temperature" ? room : null;
+      const get = (s) => this.shadowRoot.querySelector(s);
+      const show = (s) => value(hass, s);
+      const pct = (s) =>
+        available(s) && Number.isFinite(+s.state)
+          ? Math.max(0, Math.min(100, +s.state))
+          : null;
+      const limit = pct(f.limit_pct),
+        soc = pct(f.soc);
+      get("h1").textContent = this.config.label || bike?.name || "Stark Varg";
+      get("#reported").textContent = available(f.updated)
+        ? "Last reported · " + show(f.updated)
+        : "";
+      get("#soc").textContent = soc ?? "—";
+      get("#fill").style.setProperty("--level", (soc ?? 0) + "%");
+      get("#mark").hidden = limit === null;
+      get("#mark").style.left = limit + "%";
+      get("#limit").textContent = "Limit " + show(f.limit_pct);
+      get("#status").textContent =
+        status(f) +
+        (f.charging?.state === "on" && status(f) === "Charging"
+          ? " · " + show(f.power_w)
+          : "");
+      const stats = [
+        ["Max power", f.set_power_w],
+        ["Pack min", f.temp_min_c],
+      ];
+      if (sensor) stats.push(["Garage", sensor]);
+      const html = stats
+        .map(
+          ([name, s]) =>
+            `<div><small>${name}</small><b>${text(show(s))}</b></div>`,
+        )
+        .join("");
+      if (this.stats !== html || !get(".stats").childElementCount)
+        get(".stats").innerHTML = html;
+      this.stats = html;
+      get("figcaption").textContent = [f.pack_v, f.odometer_km, f.engine_hours]
+        .filter(available)
+        .map(show)
+        .join("   /   ");
+      const unit =
+        f.temp_min_c?.attributes.unit_of_measurement ||
+        f.temp_max_c?.attributes.unit_of_measurement;
+      const groups = seriesFor(
+        f,
+        !unit || sensor?.attributes.unit_of_measurement === unit
+          ? sensor
+          : null,
+      );
+      const apex = !!customElements.get("apexcharts-card");
+      const key = JSON.stringify([groups, apex, this.hours]);
+      if (this.key !== key) {
+        this.key = key;
+        for (const button of this.shadowRoot.querySelectorAll("button"))
+          button.setAttribute(
+            "aria-pressed",
+            Number(button.dataset.hours) === this.hours,
+          );
+        this.buildGraphs(groups, apex, key).catch(() => {
+          if (key === this.key)
+            get("footer").textContent =
+              "Graphs unavailable. Refresh Home Assistant.";
+        });
+      }
+      for (const card of this.shadowRoot.querySelectorAll("section > *"))
+        card.hass = hass;
+    }
+    async buildGraphs(groups, apex, key) {
+      const helpers = await window.loadCardHelpers();
+      if (this.key !== key) return;
+      const charts = this.shadowRoot.querySelector("#charts");
+      charts.replaceChildren();
+      for (const [title, series] of groups) {
+        const section = document.createElement("section");
+        section.textContent = title;
+        const card = helpers.createCardElement(
+          graphConfig(series, this.hours, apex),
+        );
+        card.hass = this.current;
+        section.append(card);
+        charts.append(section);
+      }
+      this.shadowRoot.querySelector("footer").textContent = apex
+        ? ""
+        : "Using Home Assistant history. For styled graphs, install ApexCharts Card in HACS and refresh.";
+    }
+  }
+  customElements.define("varg-pro-card", ProCard);
+  customElements.define(
+    "ll-strategy-dashboard-varg-pro",
+    class extends HTMLElement {
+      static async generate(config, hass) {
+        const views = discover(hass)
+          .filter((b) => config.bikes?.[b.id])
+          .map((b) => {
+            const opts = config.bikes[b.id];
+            return {
+              title: opts.label || b.name,
+              path: b.id,
+              type: "panel",
+              cards: [{ ...opts, type: "custom:varg-pro-card", device: b.id }],
+            };
+          });
+        if (!views.length)
+          views.push({
+            title: "Varg Pro",
+            cards: [
+              {
+                type: "markdown",
+                content:
+                  "No bike telemetry. Check the integration and refresh.",
+              },
+            ],
+          });
+        return { title: "Varg Pro", views };
+      }
+    },
+  );
   customElements.define("varg-card-editor", GarageEditor);
   window.customCards = window.customCards || [];
   for (const [kind, name] of Object.entries(cards)) {

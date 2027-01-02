@@ -7,7 +7,7 @@ const source = readFileSync(
   new URL("../custom_components/stark_varg/www/garage.js", import.meta.url),
   "utf8",
 );
-function load() {
+function load(strategy = "garage") {
   const elements = new Map([["home-assistant", class {}]]);
   const env = {
     HTMLElement: class {},
@@ -20,7 +20,7 @@ function load() {
   vm.runInNewContext(source, env);
   vm.runInNewContext(source, env);
   assert.equal(env.window.customCards.length, 4);
-  return elements.get("ll-strategy-dashboard-varg-garage");
+  return elements.get("ll-strategy-dashboard-varg-" + strategy);
 }
 function sample() {
   const hass = { entities: {}, devices: {}, states: {} };
@@ -72,4 +72,23 @@ test("ApexCharts is opt-in and the selected theme propagates", async () => {
 test("no visible bikes shows a message", async () => {
   const garage = await load().generate({ device: "missing" }, sample());
   assert.equal(garage.views[0].cards[0].type, "markdown");
+});
+
+test("each dashboard only includes opted-in bikes and Pro keeps room sensors separate", async () => {
+  const garage = await load().generate({ bikes: { alpha: {} } }, sample());
+  assert.equal(garage.views.length, 1);
+  const pro = await load("pro").generate(
+    { bikes: { beta: { garage_temperature: "sensor.room", label: "EX" } } },
+    sample(),
+  );
+  assert.equal(pro.views.length, 1);
+  const [card] = pro.views[0].cards;
+  assert.equal(card.device, "beta");
+  assert.equal(card.garage_temperature, "sensor.room");
+  assert.equal(pro.views[0].title, "EX");
+  const both = await load("pro").generate(
+    { bikes: { alpha: {}, beta: { garage_temperature: "sensor.other" } } },
+    sample(),
+  );
+  assert.equal(both.views[0].cards[0].garage_temperature, undefined);
 });
