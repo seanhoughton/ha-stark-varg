@@ -1,11 +1,15 @@
 {
   "domain": "stark_varg",
   "name": "Stark Varg (VargLink)",
-  "after_dependencies": ["frontend"],
-  "codeowners": ["@seanhoughton"],
+  "after_dependencies": [
+    "frontend"
+  ],
+  "codeowners": [
+    "@seanhoughton"
+  ],
   "config_flow": true,
   "documentation": "https://github.com/seanhoughton/ha-stark-varg",
   "integration_type": "device",
   "iot_class": "cloud_polling",
-  "version": "0.4.1"
+  "version": "0.5.0"
 }
