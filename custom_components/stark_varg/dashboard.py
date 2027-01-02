@@ -29,7 +29,12 @@ async def async_install(hass):
         return
     integration = await async_get_integration(hass, DOMAIN)
     await hass.http.async_register_static_paths(
-        [StaticPathConfig(URL, str(ROOT / "www" / "garage.js"), False)]
+        [
+            StaticPathConfig(URL, str(ROOT / "www" / "garage.js"), False),
+            StaticPathConfig(
+                "/stark_varg/varg-pro.png", str(ROOT / "www" / "varg-pro.png"), False
+            ),
+        ]
     )
     frontend.add_extra_js_url(hass, f"{URL}?v={integration.version}")
 
