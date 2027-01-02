@@ -471,7 +471,7 @@ main{max-width:1540px;margin:auto;padding:3cqw 4cqw;font:700 13px var(--varg-fon
 header,footer,nav,.stats{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 header{color:#f4c364}h1{font-size:clamp(23px,4cqw,64px);letter-spacing:-.05em;line-height:1;margin:0;color:white}
 .hero,#charts{display:grid;grid-template-columns:40% 56%;gap:4%;align-items:center}
-figure{margin:0;text-align:center}svg,img{width:100%;max-height:34cqw;object-fit:contain}img:not([hidden])+svg{display:none}
+figure{margin:0;text-align:center}svg,img{width:100%;max-height:34cqw;object-fit:contain}img{mix-blend-mode:lighten}img:not([hidden])+svg{display:none}
 #soc{font-size:min(13cqw,205px);font-weight:900;letter-spacing:-.07em;line-height:1.12}em{color:#797f88;font:inherit;font-size:5cqw}
 .track{position:relative;background:#32343a;margin:12px 0 8px}
 #fill{height:20px;background:linear-gradient(to right,var(--accent) var(--level),transparent var(--level));mask:repeating-linear-gradient(to right,black 0 calc(2.5% - 2px),transparent 0 2.5%)}
@@ -506,9 +506,16 @@ footer{margin-top:16px;text-transform:none;letter-spacing:normal;font-weight:400
           presets[config.accent] || presets.factory,
         );
       const image = root.querySelector("img");
+      const defaultImage = "/stark_varg/varg-pro.png";
+      image.onload = () => (image.hidden = false);
       if (/^\/local\/[a-zA-Z0-9_./-]+$/.test(config.image)) {
-        image.onload = () => (image.hidden = false);
+        image.onerror = () => {
+          image.onerror = null;
+          image.src = defaultImage;
+        };
         image.src = config.image;
+      } else {
+        image.src = defaultImage;
       }
       root.querySelector("nav").onclick = (e) => {
         if (!e.target.dataset.hours) return;
