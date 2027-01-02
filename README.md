@@ -6,10 +6,12 @@ bike is connected. You can use these readings in dashboards and automations.
 
 This unofficial integration checks VargLink once a minute. Use a read-only key for monitoring or opt into charging actions with a charging control key.
 
-## Varg Garage
+## Varg Garage and Varg Pro
 
 Open **Varg Garage** in the sidebar after connecting your bike. The integration
 includes four customizable cards and 24-hour Home Assistant history graphs.
+For a dark, full-width display, open **Settings → Devices & services → Stark Varg (VargLink) → Configure** and enable **Show in Varg Pro**. You can pick a garage temperature sensor for each bike. [Preview and configure Varg Pro](docs/dashboard.md#varg-pro).
+
 [Customize your cards or switch to ApexCharts](docs/dashboard.md).
 
 ![Varg Overview in light and dark themes with sample data](docs/varg-overview.png)

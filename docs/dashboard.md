@@ -12,6 +12,31 @@ dashboards alone. If that path is already taken, the cards are still available
 in the picker. The Garage is generated and read-only. To lay out your own
 cards, start with an editable dashboard.
 
+## Varg Pro
+
+![Varg Pro with simulated bike and garage readings and ApexCharts Card](varg-pro.png)
+
+1. Go to **Settings → Devices & services → Stark Varg (VargLink)** and
+   select **Configure** for the bike.
+2. Turn on **Show in Varg Pro**. Leave **Show in Varg Garage** on to keep both
+   sidebar entries. Repeat for any other bikes you want on each dashboard.
+3. Optionally choose a **Garage temperature sensor**. Pick an existing Home
+   Assistant temperature sensor to compare ambient temperature with pack
+   minimum and maximum. Use the same unit as the pack for the shared chart.
+   A different unit displays in the headline only. Clear the picker to
+   remove the garage reading.
+4. Choose an accent and optionally enter a bike name or model. To replace
+   the illustration, put your own image in `/config/www/bike.webp` and enter
+   `/local/bike.webp`. Only use images suitable for public access.
+5. Save and open **Varg Pro** at `/varg-pro`. Refresh any open dashboard tabs
+   after changing settings.
+
+Select **1H**, **24H**, **7D** or **30D** to change all three graphs together.
+History depends on the data retained by Home Assistant Recorder. For the
+styled charts in the preview, install **ApexCharts Card** from HACS and
+refresh your browser. Without it, Pro uses built-in history graphs.
+The dashboard uses system fonts or the theme's `--varg-font` setting.
+
 ## Add a card to your dashboard
 
 1. Edit a dashboard and select **Add card**. Search for **Varg**.
