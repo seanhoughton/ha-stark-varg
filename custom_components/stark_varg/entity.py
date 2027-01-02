@@ -14,6 +14,7 @@ class VargEntity(CoordinatorEntity):
     def __init__(self, coordinator, description):
         super().__init__(coordinator)
         self.entity_description = description
+        self._attr_translation_key = description.key
         data = coordinator.data
         vin = data["vin"]
         self._attr_unique_id = f"{vin}_{description.key}"

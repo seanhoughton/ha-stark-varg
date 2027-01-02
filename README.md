@@ -6,6 +6,14 @@ bike is connected. You can use these readings in dashboards and automations.
 
 This unofficial integration checks VargLink once a minute. Use a read-only key for monitoring or opt into charging actions with a charging control key.
 
+## Varg Garage
+
+Open **Varg Garage** in the sidebar after connecting your bike. The integration
+includes four customizable cards and 24-hour Home Assistant history graphs.
+[Customize your cards or switch to ApexCharts](docs/dashboard.md).
+
+![Varg Overview in light and dark themes with sample data](docs/varg-overview.png)
+
 ## Requirements
 
 - Home Assistant 2026.2.3 or later with internet access

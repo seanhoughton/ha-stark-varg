@@ -4,16 +4,22 @@
       "user": {
         "title": "Connect your Stark Varg",
         "description": "Copy the read-only or charging control key from Home Assistant in the VargLink menu.",
-        "data": {"api_key": "VargLink API key"}
+        "data": {
+          "api_key": "VargLink API key"
+        }
       },
       "reauth_confirm": {
         "title": "Reconnect your Stark Varg",
         "description": "Check remote access in VargLink and enter a current key for this bike.",
-        "data": {"api_key": "VargLink API key"}
+        "data": {
+          "api_key": "VargLink API key"
+        }
       },
       "reconfigure": {
         "title": "Replace the VargLink key for this bike",
-        "data": {"api_key": "VargLink API key"}
+        "data": {
+          "api_key": "VargLink API key"
+        }
       }
     },
     "error": {
@@ -25,6 +31,87 @@
       "unique_id_mismatch": "The key belongs to a different bike.",
       "reauth_successful": "Bike reconnected.",
       "reconfigure_successful": "Key updated."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "next_schedule": {
+        "name": "Next schedule"
+      },
+      "fault": {
+        "name": "Fault"
+      },
+      "dead_cells": {
+        "name": "Dead cells"
+      },
+      "charger": {
+        "name": "Charger"
+      },
+      "phone_battery": {
+        "name": "Phone battery"
+      },
+      "soc": {
+        "name": "Charge"
+      },
+      "power_w": {
+        "name": "Charging power"
+      },
+      "limit_pct": {
+        "name": "Charge limit"
+      },
+      "charge_eta_min": {
+        "name": "Until charging ends"
+      },
+      "set_power_w": {
+        "name": "Power setting"
+      },
+      "cell_delta_mv": {
+        "name": "Cell imbalance"
+      },
+      "pack_v": {
+        "name": "Battery voltage"
+      },
+      "temp_min_c": {
+        "name": "Battery temp min"
+      },
+      "temp_max_c": {
+        "name": "Battery temp max"
+      },
+      "odometer_km": {
+        "name": "Mileage"
+      },
+      "engine_hours": {
+        "name": "Engine hours"
+      },
+      "engine_hours_stark": {
+        "name": "Stark engine hours"
+      },
+      "charge_done_at": {
+        "name": "Charging completion"
+      },
+      "updated": {
+        "name": "Updated"
+      }
+    },
+    "binary_sensor": {
+      "control": {
+        "name": "Charging control available"
+      },
+      "charging": {
+        "name": "Charging"
+      },
+      "plugged": {
+        "name": "Charger plugged in"
+      },
+      "bike_connected": {
+        "name": "Motorcycle connected"
+      },
+      "phone_online": {
+        "name": "Phone online"
+      },
+      "telemetry_fresh": {
+        "name": "Telemetry fresh"
+      }
     }
   }
 }
