@@ -26,7 +26,7 @@ cards, start with an editable dashboard.
    A different unit displays in the headline only. Clear the picker to
    remove the garage reading.
 4. Choose an accent and optionally enter a bike name or model. To replace
-   the illustration, put your own image in `/config/www/bike.webp` and enter
+   the red bike with the blue battery cutaway, put your own image in `/config/www/bike.webp` and enter
    `/local/bike.webp`. Only use images suitable for public access.
 5. Save and open **Varg Pro** at `/varg-pro`. Refresh any open dashboard tabs
    after changing settings.
