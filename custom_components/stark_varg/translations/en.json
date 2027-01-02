@@ -1,4 +1,21 @@
 {
+  "options": {
+    "error": {"invalid_image": "Enter a local image path such as /local/bike.webp."},
+    "step": {
+      "init": {
+        "title": "Bike dashboards",
+        "description": "Pro uses ApexCharts Card when installed. Leave garage temperature blank to show only pack temperatures.",
+        "data": {
+          "garage": "Show in Varg Garage",
+          "pro": "Show in Varg Pro",
+          "garage_temperature": "Garage temperature sensor (Pro)",
+          "accent": "Pro accent",
+          "label": "Pro bike name or model",
+          "image": "Pro bike image (optional /local/bike.webp)"
+        }
+      }
+    }
+  },
   "config": {
     "step": {
       "user": {
