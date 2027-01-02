@@ -1,4 +1,4 @@
-# <img src="custom_components/stark_varg/brand/icon.png" alt="" width="48" align="center"> Stark Varg (VargLink)
+# <img src="artwork/varg.svg" alt="" width="48" align="center"> Stark Varg (VargLink)
 
 Monitor your Stark Varg in Home Assistant through [VargLink](https://varglink.com/en/help).
 Track battery charge, see when charging should finish, and check whether the
